@@ -1,0 +1,192 @@
+email-ai-frontend/
+│
+├── pages/
+│   ├── index.js
+│   ├── login.js
+│   ├── signup.js
+│   ├── dashboard.js
+│   ├── events.js
+│   ├── upgrade.js
+│   ├── premium-success.js
+│   └── premium-cancel.js
+│
+├── components/
+│   └── EmailCard.js
+│
+├── public/
+│   └── favicon.ico
+│
+├── package.json
+├── next.config.js
+└── .env.local (NOT committed to GitHub)
+/** @type {import('next').NextConfig} */
+const nextConfig = {};
+
+module.exports = nextConfig;
+export default function Home() {
+  return (
+    <div style={{ padding: 40 }}>
+      <h1>Email AI Assistant</h1>
+      <a href="/signup">
+        <button>Create Account</button>
+      </a>
+      <br /><br />
+      <a href="/login">
+        <button>Log In</button>
+      </a>
+    </div>
+  );
+}
+import axios from "axios";
+import { useState } from "react";
+
+export default function Signup() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const submit = async () => {
+    await axios.post(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/signup`, {
+      email,
+      password
+    });
+    window.location.href = "/login";
+  };
+
+  return (
+    <div style={{ padding: 40 }}>
+      <h1>Create Account</h1>
+      <input placeholder="Email" onChange={(e) => setEmail(e.target.value)} />
+      <br />
+      <input type="password" placeholder="Password" onChange={(e) => setPassword(e.target.value)} />
+      <br />
+      <button onClick={submit}>Sign Up</button>
+    </div>
+  );
+}
+import axios from "axios";
+import { useState } from "react";
+
+export default function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const submit = async () => {
+    const res = await axios.post(`${process.env.NEXT_PUBLIC_BACKEND_URL}/auth/login`, {
+      email,
+      password
+    });
+
+    localStorage.setItem("token", res.data.token);
+    window.location.href = "/dashboard";
+  };
+
+  return (
+    <div style={{ padding: 40 }}>
+      <h1>Log In</h1>
+      <input placeholder="Email" onChange={(e) => setEmail(e.target.value)} />
+      <br />
+      <input type="password" placeholder="Password" onChange={(e) => setPassword(e.target.value)} />
+      <br />
+      <button onClick={submit}>Log In</button>
+    </div>
+  );
+}
+import axios from "axios";
+import { useEffect, useState } from "react";
+import EmailCard from "../components/EmailCard";
+
+export default function Dashboard() {
+  const [emails, setEmails] = useState([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const token = localStorage.getItem("token");
+
+      const res = await axios.get(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/emails`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      setEmails(res.data);
+    };
+    load();
+  }, []);
+
+  return (
+    <div style={{ padding: 40 }}>
+      <h1>Your AI Email Summaries</h1>
+      <a href="/upgrade"><button>Upgrade to Premium</button></a>
+      <br /><br />
+
+      {emails.map((email, index) => (
+        <EmailCard key={index} data={email} />
+      ))}
+    </div>
+  );
+}
+import axios from "axios";
+import { useEffect, useState } from "react";
+
+export default function Events() {
+  const [events, setEvents] = useState([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(
+        `${process.env.NEXT_PUBLIC_BACKEND_URL}/events`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setEvents(res.data);
+    };
+    load();
+  }, []);
+
+  return (
+    <div style={{ padding: 40 }}>
+      <h1>Your Upcoming Calendar Events</h1>
+
+      {events.map((event, idx) => (
+        <div key={idx} style={{
+          border: "1px solid #ccc",
+          padding: 20,
+          marginBottom: 20,
+          borderRadius: 10
+        }}>
+          <h2>{event.title}</h2>
+          <p><strong>Date:</strong> {event.date}</p>
+          <p><strong>Time:</strong> {event.time}</p>
+          <p><strong>Location:</strong> {event.location}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+import axios from "axios";
+
+export default function Upgrade() {
+  const upgrade = async () => {
+    const token = localStorage.getItem("token");
+
+    const res = await axios.post(
+      `${process.env.NEXT_PUBLIC_BACKEND_URL}/create-checkout-session`,
+      {},
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+    window.location.href = res.data.url;
+  };
+
+  return (
+    <div style={{ padding: 40 }}>
+      <h1>Upgrade to Premium</h1>
+      <ul>
+        <li>AI Summaries</li>
+        <li>AI Calendar Extraction</li>
+        <li>Priority Sorting</li>
+        <li>Daily Digest Reports</li>
+      </ul>
+      <button onClick={upgrade}>Subscribe</button>
+    </div>
+  );
+}
